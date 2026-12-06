@@ -2766,9 +2766,11 @@ const RUN_PH=[
 {n:'Descarga y carrera',c:'tag-red',o:'Reducir carga, llegar fresco y confiar en el trabajo hecho.'}];
 const RUN_DEF_TRAINING={0:{type:'Gimnasio',duration:60,intensity:'alta',notes:'Piernas + core'},1:{type:'Running',duration:40,intensity:'baja',notes:'Rodaje'},2:{type:'Gimnasio',duration:55,intensity:'media',notes:'Torso A: pecho + espalda'},3:{type:'Pádel',duration:75,intensity:'media',notes:'Partido'},4:{type:'Gimnasio',duration:55,intensity:'media',notes:'Torso B: hombros + brazos'},5:{type:'Running',duration:60,intensity:'media',notes:'Tirada larga'},6:{type:'Descanso',duration:0,intensity:'baja',notes:'Descanso / trote opcional'}};
 function runMigrate(d){
-  if(d.run){if(!d.run.v2){d.run.v2=1;if(d.run.ref5k===330)d.run.ref5k=305;if(d.gym)d.gym.schedule={0:'A',2:'B',4:'C'};if(d.training){d.training[1]={type:'Running',duration:40,intensity:'baja',notes:'Rodaje'};d.training[2]={type:'Gimnasio',duration:55,intensity:'media',notes:'Torso A: pecho + espalda'};}}return;}
-  d.run={start:Utils.isoWeekStart(Utils.todayISO()),raceDate:'2027-04-11',confirmed:false,goalSec:7190,ref5k:305,mode:'normal',logs:[],done:{}};
-  if(d.gym)d.gym.schedule={0:'A',2:'B',4:'C'};d.run.v2=1;
+  if(d.run){if(!d.run.v2){d.run.v2=1;if(d.run.ref5k===330)d.run.ref5k=305;if(d.gym)d.gym.schedule={0:'A',2:'B',4:'C'};if(d.training){d.training[1]={type:'Running',duration:40,intensity:'baja',notes:'Rodaje'};d.training[2]={type:'Gimnasio',duration:55,intensity:'media',notes:'Torso A: pecho + espalda'};}}
+    if(!d.run.v3){d.run.v3=1;d.run.raceDate='2027-04-18';d.run.confirmed=true;d.run.goalSec=6600;d.run.ref5k=311;if(!d.run.logs.some(l=>l.id==='run_20261205'))d.run.logs.push({id:'run_20261205',date:'2026-12-05',km:10,sec:3250,hr:0,rpe:0,splits:'',notes:'Rodaje de 10 km a 5:25/km'});}
+    return;}
+  d.run={start:Utils.isoWeekStart(Utils.todayISO()),raceDate:'2027-04-18',confirmed:true,goalSec:6600,ref5k:311,mode:'normal',logs:[],done:{}};
+  if(d.gym)d.gym.schedule={0:'A',2:'B',4:'C'};d.run.v2=1;d.run.v3=1;
   d.training=JSON.parse(JSON.stringify(RUN_DEF_TRAINING));
 }
 (function(){const i=State.init;State.init=function(){i.call(this);runMigrate(this.data);this.saveNow();};})();
@@ -2903,7 +2905,7 @@ const Run={
     <div class="card"><div class="card-title"><div><span class="eyebrow">Carrera</span><h3>Datos editables</h3></div></div>
       <div class="field"><label>Fecha de la media maratón</label><input type="date" id="rs-date" value="${r.raceDate}"><div class="hint" style="color:${r.confirmed?'var(--lime)':'var(--apricot)'}">${r.confirmed?'Fecha confirmada por ti.':'Fecha provisional: las webs consultadas dan fechas distintas para abril de 2027 (4, 11 o 12). Confírmala en la web del organizador.'}</div></div>
       <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rs-conf" ${r.confirmed?'checked':''} style="width:auto"> Fecha confirmada</label></div>
-      <div class="field-row"><div class="field"><label>Tiempo objetivo (h:mm:ss)</label><input type="text" id="rs-goal" value="${this.hms(r.goalSec)}"></div><div class="field"><label>Ritmo 5K actual (m:ss/km)</label><input type="text" id="rs-ref" value="${this.pf(r.ref5k)}"><div class="hint">Tus 11 km a 5:10 equivalen a un 5K de ~4:55; empiezo en 5:05 por el parón. Se revisa con el test.</div></div></div>
+      <div class="field-row"><div class="field"><label>Tiempo objetivo (h:mm:ss)</label><input type="text" id="rs-goal" value="${this.hms(r.goalSec)}"></div><div class="field"><label>Ritmo 5K actual (m:ss/km)</label><input type="text" id="rs-ref" value="${this.pf(r.ref5k)}"><div class="hint">Tus 10 km a 5:25 (5 dic) equivalen a un 5K de ~5:11. Antes del parón eran ~4:55. Se revisa con el test de 5 km del plan.</div></div></div>
       <button class="btn btn-primary" data-r="saveset">${Icon.check} Guardar</button></div></div>`;
   },
   paceChart(){
