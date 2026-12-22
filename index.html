@@ -496,6 +496,30 @@ a{color:inherit; text-decoration:none;}
 .grest{display:flex;align-items:center;gap:10px}.grest .tm{font-family:var(--font-display);font-size:30px;min-width:92px}
 .grest .bar-track{flex:1}
 .gsp{width:90px;height:26px}
+
+/* ---------- Nutrición ---------- */
+.nstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px;}
+.nday{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;border:1px solid var(--border-soft);background:var(--bg-elevated);color:var(--text-dim);min-width:0;}
+.nday b{font-size:12px;color:var(--text);}
+.nday span{font-size:10px;color:var(--text-faint);font-family:var(--font-mono);}
+.nday i{font-style:normal;font-size:9.5px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.nday.on{border-color:var(--lime);background:var(--lime-glow);}
+.nday.today b{color:var(--lime);}
+.ntiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.ntile{background:var(--bg-elevated);border:1px solid var(--border-soft);border-radius:14px;padding:12px;}
+.ntile .v{font-family:var(--font-display);font-size:26px;line-height:1.15;margin-top:4px;}
+.ntile .u{font-size:12px;color:var(--text-faint);font-family:var(--font-body);}
+.ntile .s{font-size:11px;color:var(--text-faint);margin-top:2px;}
+.nmeal{background:var(--bg-elevated);border:1px solid var(--border-soft);border-radius:14px;padding:14px;margin-bottom:10px;}
+.nmeal .nh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px;}
+.nmeal .nl{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);}
+.nmeal .nn{font-weight:700;font-size:13.5px;margin:3px 0 8px;line-height:1.3;}
+.nmeal ul{list-style:none;margin:0 0 10px;padding:0;}
+.nmeal li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border-soft);color:var(--text-dim);}
+.nmeal li span:last-child{font-family:var(--font-mono);color:var(--text);white-space:nowrap;}
+.nmeal .nm{display:flex;flex-wrap:wrap;gap:6px;}
+.nmeal .nt{font-size:11.5px;color:var(--text-faint);line-height:1.5;margin-top:8px;}
+@media (min-width:861px){.ntiles{grid-template-columns:repeat(4,1fr);}}
 </style>
 </head>
 <body>
@@ -523,6 +547,7 @@ a{color:inherit; text-decoration:none;}
       <button class="nav-item" data-view="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 6.5 17.5 17.5M4 8l4-4M20 16l-4 4M2 10l2-2M22 14l-2 2M14.5 4l5.5 5.5M4 14.5 9.5 20"/></svg><span>Entrenamiento</span></button>
       <button class="nav-item" data-view="gym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span>Gimnasio</span></button>
       <button class="nav-item" data-view="run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="4.5" r="2"/><path d="M6 21l3-6 3 2v5M9 15l1-5 4 1 2 3 3 1M10 10 8 8l-3 1"/></svg><span>Running</span></button>
+      <button class="nav-item" data-view="nutri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 3v18M4 3c3 0 5 2 5 5s-2 5-5 5M15 3v18M20 3c-2.5 1-3 3-3 6v12"/></svg><span>Nutrición</span></button>
     </nav>
 
     <nav class="nav-group">
@@ -556,6 +581,7 @@ a{color:inherit; text-decoration:none;}
     <div class="view view-hidden" id="view-training"></div>
     <div class="view view-hidden" id="view-gym"></div>
     <div class="view view-hidden" id="view-run"></div>
+    <div class="view view-hidden" id="view-nutri"></div>
     <div class="view view-hidden" id="view-stats"></div>
     <div class="view view-hidden" id="view-settings"></div>
   </div>
@@ -1775,6 +1801,415 @@ Router.titles.run='Running';
       const d=document.getElementById('rs-date').value,g=Run.parseT(document.getElementById('rs-goal').value),f=Run.parseT(document.getElementById('rs-ref').value);
       if(!d||g<3600||f<150){Toast.show('Revisa fecha, tiempo objetivo (h:mm:ss) y ritmo (m:ss).',Icon.x);return;}
       r.raceDate=d;r.goalSec=g;r.ref5k=f;r.confirmed=document.getElementById('rs-conf').checked;State.saveNow();Router.render();Toast.show('Objetivo actualizado: ritmos y plan recalculados.',Icon.target);}
+  });
+})();
+
+/* ==================== NUTRICIÓN ==================== */
+const FOODS={
+  avena:{n:'Copos de avena',k:370,p:13,c:60,f:7},
+  panI:{n:'Pan integral',k:250,p:9,c:43,f:3.5},
+  panB:{n:'Pan blanco',k:265,p:9,c:52,f:3},
+  tomate:{n:'Tomate rallado',k:20,p:1,c:4,f:.2},
+  atun:{n:'Atún al natural',k:110,p:25,c:0,f:1,r:'P'},
+  queso:{n:'Queso semicurado',k:380,p:25,c:1,f:31},
+  leche:{n:'Leche semidesnatada',k:47,p:3.4,c:4.8,f:1.6,ml:1},
+  huevo:{n:'Huevos',k:143,p:12.5,c:.7,f:9.5,r:'P',u:55,un:'huevo',up:'huevos'},
+  skyr:{n:'Skyr o yogur griego 0%',k:60,p:11,c:4,f:.2,r:'P'},
+  platano:{n:'Plátano',k:90,p:1,c:20,f:.3,u:120,un:'plátano',up:'plátanos'},
+  fruta:{n:'Fruta de temporada',k:50,p:.6,c:11,f:.2},
+  rojos:{n:'Frutos rojos',k:45,p:.8,c:9,f:.4},
+  miel:{n:'Miel',k:300,p:.3,c:80,f:0},
+  arroz:{n:'Arroz (peso en crudo)',k:350,p:7,c:78,f:.6},
+  pasta:{n:'Pasta (peso en crudo)',k:360,p:12,c:73,f:1.5},
+  patata:{n:'Patata',k:77,p:2,c:17,f:.1},
+  boniato:{n:'Boniato',k:86,p:1.6,c:20,f:.1},
+  pollo:{n:'Pechuga de pollo',k:110,p:23,c:0,f:1.5,r:'P'},
+  pavo:{n:'Pechuga de pavo',k:105,p:23,c:0,f:1,r:'P'},
+  ternera:{n:'Ternera magra',k:150,p:21,c:0,f:7,r:'P'},
+  salmon:{n:'Salmón',k:200,p:20,c:0,f:13,r:'P'},
+  blanco:{n:'Pescado blanco (merluza, bacalao)',k:80,p:17,c:0,f:1,r:'P'},
+  lentejas:{n:'Lentejas cocidas',k:116,p:9,c:20,f:.4},
+  garbanzos:{n:'Garbanzos cocidos',k:140,p:8,c:20,f:3},
+  verdura:{n:'Verdura (ensalada o salteada)',k:25,p:2,c:4,f:.3},
+  aguacate:{n:'Aguacate',k:160,p:2,c:9,f:15},
+  aceite:{n:'Aceite de oliva',k:884,p:0,c:0,f:100},
+  nueces:{n:'Frutos secos',k:600,p:20,c:10,f:52},
+  cacahuete:{n:'Crema de cacahuete',k:590,p:25,c:16,f:50},
+  whey:{n:'Proteína en polvo',k:380,p:80,c:7,f:6,r:'P'},
+  tortita:{n:'Tortitas de arroz',k:380,p:8,c:80,f:3,u:9,un:'tortita',up:'tortitas'},
+  jamon:{n:'Jamón cocido o pavo en lonchas',k:105,p:18,c:1,f:3,r:'P'},
+  zumo:{n:'Zumo de naranja',k:45,p:.7,c:10,f:.2,ml:1},
+  gel:{n:'Gel energético',k:90,p:0,c:22,f:0,u:32,un:'gel',up:'geles'}
+};
+const POOL={
+  bf:[
+    {n:'Tu desayuno habitual: café con leche y tostada de tomate, atún y queso',i:[['leche',200,1],['panI',70,1],['tomate',40,0],['atun',50,1],['queso',20,0]]},
+    {n:'Porridge de avena con plátano y skyr',i:[['avena',60,1],['leche',250,1],['platano',120,1],['skyr',125,1],['nueces',10,0]]},
+    {n:'Tortilla de huevos con pan y fruta',i:[['huevo',165,1],['panI',60,1],['fruta',150,1],['aceite',5,0]]}
+  ],
+  bfHi:[
+    {n:'Porridge de avena con plátano, miel y skyr',i:[['avena',70,1],['leche',250,1],['platano',120,1],['miel',15,1],['skyr',100,1]]},
+    {n:'Tostadas con huevo y miel y zumo de naranja',i:[['panB',90,1],['huevo',110,1],['miel',20,1],['zumo',200,1]]}
+  ],
+  pre:[
+    {n:'Tostada con miel y plátano',i:[['panB',60,1],['miel',15,1],['platano',120,1]]},
+    {n:'Skyr con avena y fruta',i:[['skyr',200,1],['avena',40,1],['fruta',100,1]]},
+    {n:'Tortitas de arroz con crema de cacahuete y plátano',i:[['tortita',36,1],['cacahuete',15,0],['platano',120,1]]}
+  ],
+  prerace:[
+    {n:'Pan blanco con miel, plátano y zumo de naranja',i:[['panB',120,1],['miel',30,1],['platano',120,1],['zumo',200,1]]},
+    {n:'Avena con leche, plátano, miel y zumo',i:[['avena',70,1],['leche',200,1],['platano',120,1],['miel',25,1],['zumo',200,1]]}
+  ],
+  prerun:[
+    {n:'Pan blanco con miel y plátano',i:[['panB',90,1],['miel',20,1],['platano',120,1]]},
+    {n:'Avena suave con leche, plátano y miel',i:[['avena',60,1],['leche',250,1],['platano',120,1],['miel',10,1]]},
+    {n:'Tostadas con jamón y zumo de naranja',i:[['panB',90,1],['jamon',40,0],['zumo',250,1]]}
+  ],
+  post:[
+    {n:'Batido de leche, plátano, avena y proteína',i:[['leche',300,1],['platano',120,1],['avena',40,1],['whey',30,0]]},
+    {n:'Bocadillo de pavo con skyr y fruta',i:[['panB',100,1],['jamon',70,0],['skyr',150,1],['fruta',150,1]]},
+    {n:'Tortilla francesa con pan y zumo',i:[['huevo',110,1],['panB',90,1],['zumo',200,1]]}
+  ],
+  lunch:[
+    {n:'Arroz con pollo y verduras',i:[['arroz',90,1],['pollo',160,1],['verdura',200,0],['aceite',10,0]]},
+    {n:'Pasta con atún, tomate y verdura',i:[['pasta',90,1],['atun',100,1],['tomate',100,0],['verdura',150,0],['aceite',10,0]]},
+    {n:'Lentejas con verduras y arroz',i:[['lentejas',250,1],['arroz',40,1],['verdura',150,0],['huevo',55,0],['aceite',10,0]]},
+    {n:'Patata asada con salmón y ensalada',i:[['patata',300,1],['salmon',150,1],['verdura',150,0],['aceite',10,0]]},
+    {n:'Bowl de arroz con ternera y aguacate',i:[['arroz',90,1],['ternera',150,1],['aguacate',50,0],['verdura',150,0]]},
+    {n:'Garbanzos con espinacas, huevo y pan',i:[['garbanzos',250,1],['verdura',150,0],['huevo',110,0],['panI',50,1],['aceite',10,0]]}
+  ],
+  lunchLoad:[
+    {n:'Pasta blanca con pollo y tomate (poca fibra)',i:[['pasta',110,1],['pollo',130,1],['tomate',120,0],['aceite',10,0]]},
+    {n:'Arroz blanco con pavo y verdura cocida',i:[['arroz',110,1],['pavo',130,1],['verdura',100,0],['aceite',8,0]]}
+  ],
+  dinner:[
+    {n:'Merluza al horno con patata y verduras',i:[['blanco',200,1],['patata',250,1],['verdura',200,0],['aceite',10,0]]},
+    {n:'Tortilla de huevos con pan y ensalada',i:[['huevo',165,1],['panI',70,1],['verdura',150,0],['aceite',10,0]]},
+    {n:'Pollo a la plancha con boniato y verduras',i:[['pollo',180,1],['boniato',250,1],['verdura',200,0],['aceite',10,0]]},
+    {n:'Salmón con arroz y brócoli',i:[['salmon',150,1],['arroz',80,1],['verdura',200,0]]},
+    {n:'Pasta con pavo y verduras salteadas',i:[['pasta',80,1],['pavo',160,1],['verdura',200,0],['aceite',10,0]]}
+  ],
+  dinnerHi:[
+    {n:'Pollo con boniato y verduras',i:[['pollo',180,1],['boniato',280,1],['verdura',200,0],['aceite',10,0]]},
+    {n:'Salmón con arroz y brócoli',i:[['salmon',150,1],['arroz',90,1],['verdura',200,0]]},
+    {n:'Pasta con pavo y verduras salteadas',i:[['pasta',90,1],['pavo',160,1],['verdura',200,0],['aceite',10,0]]},
+    {n:'Arroz con ternera y verduras',i:[['arroz',90,1],['ternera',150,1],['verdura',200,0],['aceite',8,0]]}
+  ],
+  dinnerLoad:[
+    {n:'Pasta blanca con pavo y tomate',i:[['pasta',100,1],['pavo',140,1],['tomate',120,0],['aceite',8,0]]},
+    {n:'Arroz blanco con pollo y zanahoria cocida',i:[['arroz',100,1],['pollo',140,1],['verdura',100,0],['aceite',8,0]]}
+  ],
+  snack:[
+    {n:'Skyr con frutos rojos y frutos secos',i:[['skyr',200,1],['rojos',100,1],['nueces',15,0]]},
+    {n:'Bocadillo pequeño de pavo y tomate',i:[['panI',70,1],['jamon',50,1],['tomate',40,0]]},
+    {n:'Tortitas de arroz con crema de cacahuete y fruta',i:[['tortita',27,1],['cacahuete',15,0],['fruta',120,1]]},
+    {n:'Skyr con avena y miel',i:[['skyr',150,1],['avena',30,1],['miel',10,1]]}
+  ],
+  snackHi:[
+    {n:'Tostada con miel y plátano',i:[['panB',70,1],['miel',20,1],['platano',120,1]]},
+    {n:'Skyr con avena, plátano y miel',i:[['skyr',150,1],['avena',40,1],['platano',120,0],['miel',10,1]]}
+  ]
+};
+/* Tipos de día: adj = superávit sobre el gasto estimado; prot/fat en g/kg; cmin = mínimo de carbohidrato (g/kg); cfix = carbohidrato fijo (g/kg) */
+const NK={
+  race:{l:'Día de carrera',s:'Carrera',adj:0,prot:1.6,fat:.8,cmin:7},
+  load1:{l:'Víspera de la carrera',s:'Víspera',adj:0,prot:1.6,fat:.8,cfix:7.5},
+  load2:{l:'Carga de carbohidrato',s:'Carga',adj:0,prot:1.7,fat:.85,cfix:6},
+  long:{l:'Tirada larga',s:'Larga',adj:.05,prot:1.8,fat:.9,cmin:6.5},
+  quality:{l:'Running de calidad',s:'Calidad',adj:.07,prot:1.8,fat:1,cmin:5.5},
+  legs:{l:'Gimnasio · piernas',s:'Piernas',adj:.10,prot:2,fat:1,cmin:5},
+  gym:{l:'Gimnasio · torso',s:'Gym',adj:.08,prot:2,fat:1,cmin:4.5},
+  easy:{l:'Rodaje suave',s:'Rodaje',adj:.05,prot:1.8,fat:1,cmin:4.5},
+  padel:{l:'Pádel',s:'Pádel',adj:.05,prot:1.8,fat:1,cmin:4.5},
+  rest:{l:'Descanso',s:'Descanso',adj:0,prot:1.8,fat:1,cmin:3.5}
+};
+
+const Nutri={
+  tab:'dia',date:null,
+  s(){const st=State.data;if(!st.nutri)st.nutri={adj:0};return st.nutri;},
+  f(n){return Math.round(n).toLocaleString('es-ES');},
+  f1(n){return (Math.round(n*10)/10).toLocaleString('es-ES');},
+
+  ctx(date){
+    const st=State.data,r=Run.d(),g=st.gym,idx=Utils.weekdayIndex(date),tr=st.training[idx]||{type:'Descanso',duration:0};
+    const sid=g.schedule[idx]||null,wi=Run.weekOf(date),w=wi?Run.week(wi):null;
+    const ses=w?w.ses.find(x=>x.day===idx&&!x.opt)||null:null,kg=st.profile.weightKg||70,acts=[];
+    if(sid){const min=tr.type==='Gimnasio'?(tr.duration||60):60;acts.push({k:'gym',name:GYM_S[sid].name,min,kcal:5*kg*min/60});}
+    if(ses){const min=ses.type==='R'?r.goalSec/60:ses.km*(r.ref5k+(ses.type==='L'||ses.type==='E'?75:45))/60;
+      acts.push({k:'run',name:ses.name,km:ses.km,type:ses.type,min:Math.round(min),kcal:ses.km*kg});}
+    const padel=!sid&&!ses&&tr.type==='Pádel';
+    if(padel){const min=tr.duration||75;acts.push({k:'padel',name:'Pádel',min,kcal:6*kg*min/60});}
+    const d2r=r&&r.raceDate?Math.round((new Date(r.raceDate+'T00:00:00')-new Date(date+'T00:00:00'))/864e5):null;
+    let kind='rest';
+    if(ses&&ses.type==='R')kind='race';
+    else if(d2r===1)kind='load1';
+    else if(d2r===2)kind='load2';
+    else if(ses&&ses.type==='L')kind='long';
+    else if(ses&&ses.q)kind='quality';
+    else if(sid==='A')kind='legs';
+    else if(sid)kind='gym';
+    else if(ses)kind='easy';
+    else if(padel)kind='padel';
+    return {date,idx,sid,ses,tr,acts,d2r,kind};
+  },
+
+  target(date){
+    const st=State.data,p=st.profile,kg=p.weightKg||70,c=this.ctx(date),K=NK[c.kind];
+    const bmr=10*kg+6.25*p.heightCm-5*p.age+(p.sex==='mujer'?-161:5);
+    const steps=p.steps||0,neat=steps<5000?1.2:steps<8000?1.3:steps<11000?1.4:1.5;
+    const act=c.acts.reduce((t,a)=>t+a.kcal,0),ee=bmr*neat+act;
+    const nx=this.ctx(Utils.addDays(date,1)),tomorrowLong=(nx.kind==='long'||nx.kind==='race')&&!K.cfix&&c.kind!=='race';
+    let cmin=K.cmin||0;if(tomorrowLong)cmin=Math.max(cmin,5.5);
+    const P=K.prot*kg,F=K.fat*kg;
+    let kcal=ee*(1+K.adj)+this.s().adj,C=(kcal-4*P-9*F)/4;
+    const need=(K.cfix||cmin)*kg;
+    if(K.cfix||C<need){C=need;kcal=4*P+9*F+4*C;}
+    const hours=c.acts.reduce((t,a)=>t+a.min,0)/60;
+    const water=.035*kg+.5*hours+((c.kind==='long'||c.kind==='race')?.3:0);
+    return {ctx:c,K,kg,ee,kcal,P,C,F,water,surplus:kcal-ee,tomorrowLong};
+  },
+
+  macros(list){
+    const t={k:0,p:0,c:0,f:0};
+    list.forEach(it=>{const x=FOODS[it.f],r=it.g/100;t.k+=x.k*r;t.p+=x.p*r;t.c+=x.c*r;t.f+=x.f*r;});
+    return t;
+  },
+  pick(pool,date,salt){const d=Math.floor(new Date(date+'T00:00:00').getTime()/864e5);return POOL[pool][(d+salt)%POOL[pool].length];},
+  meal(tpl,o){
+    const items=tpl.i.map(([f,g,sc])=>({f,g,sc,role:FOODS[f].r||'C'}));
+    const fx=items.filter(i=>!i.sc),mP=items.filter(i=>i.sc&&i.role==='P'),mC=items.filter(i=>i.sc&&i.role!=='P');
+    const mc=a=>this.macros(a),aFx=mc(fx),aP=mc(mP),aC=mc(mC);
+    let sP=1,sC=1;
+    if(mP.length&&aP.p>0)sP=Utils.clamp((o.p-aFx.p-aC.p)/aP.p,.5,1.6);
+    if(mC.length&&aC.c>0)sC=Utils.clamp((o.c-aFx.c-aP.c*sP)/aC.c,.5,2.2);
+    const out=items.map(i=>{
+      const F=FOODS[i.f];let g=i.sc?i.g*(i.role==='P'?sP:sC):i.g,q;
+      if(F.u){const n=Math.max(1,Math.round(g/F.u));g=n*F.u;q=n+' '+(n>1?F.up:F.un);}
+      else{g=Math.max(5,Math.round(g/5)*5);q=g+(F.ml?' ml':' g');}
+      return {f:i.f,g,name:F.n,q};
+    });
+    const m=this.macros(out);
+    return {name:tpl.n,items:out,k:m.k,p:m.p,c:m.c,f:m.f};
+  },
+
+  plan(date){
+    const T=this.target(date),c=T.ctx,kg=T.kg,K=T.K,slots=[];
+    const run=c.acts.find(a=>a.k==='run');
+    let during=null;
+    if(c.kind==='race'){
+      during={label:'Durante la carrera',when:'Km 5-6, 11 y 16 (y un 4.º en el km 19 si lo toleras)',
+        items:[{f:'gel',g:96,name:'Gel energético',q:'3 geles'}],k:270,p:0,c:66,f:0,
+        tip:'Cada gel con agua, nunca con isotónica a la vez. Bebe 150-200 ml en cada avituallamiento. No pruebes nada que no hayas usado en los entrenos.'};
+    } else if(run&&run.min>75){
+      const n=Math.max(1,Math.floor((run.min-25)/40));
+      during={label:'Durante la carrera',when:'Un gel cada ~40 min, desde el min 30',
+        items:[{f:'gel',g:n*32,name:'Gel energético',q:n+' '+(n>1?'geles':'gel')}],k:n*90,p:0,c:n*22,f:0,
+        tip:'Ensaya aquí lo que usarás el día de la carrera. Bebe 150-250 ml cada 20 min; con calor, añade electrolitos.'};
+    }
+    const dC=during?during.c:0;
+    const L=(key,label,when,pool,frac,salt,tip,opt)=>({key,label,when,pool,frac,salt,tip,opt});
+    const load=c.kind==='load1'||c.kind==='load2',hi=T.tomorrowLong;
+    let lay;
+    if(c.kind==='race'){
+      lay=[L('pre','Desayuno antes de la carrera','3 h antes de la salida','prerace',0,1,'Carbohidrato fácil de digerir, poca fibra y poca grasa. Bebe 400-500 ml de agua en esa hora.',{carbTarget:2.5*kg}),
+        L('post','Tras la carrera','En los primeros 60 min','post',.20,2,'Carbohidrato y proteína para recuperar. Hidrátate con agua o una bebida con sales.'),
+        L('lunch','Comida','Después de la carrera','lunch',.32,3,'Come con calma; tras 21 km el apetito puede tardar.'),
+        L('snack','Merienda','','snack',.12,4,''),
+        L('dinner','Cena','','dinner',.36,5,'Cena completa; hoy es un día para comer a gusto.')];
+    } else if(c.acts.some(a=>a.k==='run')&&!load){
+      lay=[L('pre','Antes de correr','1,5-3 h antes de salir','prerun',c.kind==='long'?.18:.16,1,'Poca fibra y poca grasa. Si sales a primera hora, toma al menos un plátano y agua 30-45 min antes.'),
+        L('post','Tras correr','En los primeros 60 min','post',.16,2,'Proteína y carbohidrato juntos; es la comida que más rinde para recuperar.'),
+        L('lunch','Comida','','lunch',.30,3,''),
+        L('snack','Merienda','','snack',.10,4,''),
+        L('dinner','Cena','','dinner',.28,5,hi?'Mañana hay tirada larga: carbohidrato en la cena y sin excesos de fibra ni grasa.':'')];
+      if(hi)lay[4].pool='dinnerHi';
+    } else if(c.kind==='gym'||c.kind==='legs'||c.kind==='padel'){
+      const pad=c.kind==='padel';
+      lay=[L('bf','Desayuno','','bf',.22,1,''),
+        L('lunch','Comida','','lunch',.30,2,''),
+        L('pre',pad?'Antes de jugar':'Antes de entrenar','1-2 h antes (si entrenas por la mañana, tómalo como desayuno)','pre',.14,3,'Carbohidrato de absorción rápida y poca grasa.'),
+        L('post',pad?'Después de jugar':'Después de entrenar','En las 2 h siguientes','dinnerHi',.34,4,hi?'Mañana hay tirada larga: aquí carbohidrato generoso.':'Proteína de calidad y carbohidrato para rellenar glucógeno.')];
+    } else {
+      lay=[L('bf','Desayuno','',load?'bfHi':'bf',.25,1,''),
+        L('lunch','Comida','',load?'lunchLoad':'lunch',.33,2,''),
+        L('snack','Merienda','',load?'snackHi':'snack',.12,3,''),
+        L('dinner','Cena','',load?'dinnerLoad':'dinner',.30,4,'')];
+    }
+    const W={pre:[.5,1.3],post:[1.2,1.2],snack:[.8,.9]};
+    const wt=(sl,x)=>sl.frac*(W[sl.key]?W[sl.key][x]:1);
+    const fixedPre=lay.find(sl=>sl.opt&&sl.opt.carbTarget!=null);
+    const preC=fixedPre?fixedPre.opt.carbTarget:0,preP=fixedPre?.12*T.P:0;
+    const remC=T.C-dC-preC,remP=T.P-preP;
+    const sumP=lay.reduce((t,sl)=>t+wt(sl,0),0),sumC=lay.reduce((t,sl)=>t+wt(sl,1),0);
+    const build=(rc,rp)=>lay.map(sl=>{
+      const o=sl===fixedPre?{p:preP,c:preC}:{p:rp*wt(sl,0)/sumP,c:rc*wt(sl,1)/sumC};
+      return {label:sl.label,when:sl.when,tip:sl.tip,...this.meal(this.pick(sl.pool,date,sl.salt),o)};
+    });
+    let built=build(remC,remP);
+    const sc1=built.reduce((t,x)=>t+x.c,0)+dC,sp1=built.reduce((t,x)=>t+x.p,0);
+    built=build(remC+(T.C-sc1),remP+(T.P-sp1));
+    built.forEach(x=>slots.push(x));
+    if(during){const i=slots.findIndex(s=>s.label==='Después de entrenar'||s.label==='Tras correr'||s.label==='Tras la carrera');slots.splice(i<0?slots.length:i,0,{...during,name:'Geles + agua'});}
+    let tot=slots.reduce((t,s)=>({k:t.k+s.k,p:t.p+s.p,c:t.c+s.c,f:t.f+s.f}),{k:0,p:0,c:0,f:0});
+    const gapP=T.P-tot.p;
+    if(gapP>=12){
+      const g=Utils.clamp(Math.round(gapP/.11/5)*5,100,400),m=this.macros([{f:'skyr',g}]);
+      slots.push({label:'Complemento de proteína',when:'Entre comidas o antes de dormir',name:'Skyr o yogur griego 0%',items:[{f:'skyr',g,name:FOODS.skyr.n,q:g+' g'}],k:m.k,p:m.p,c:m.c,f:m.f,tip:'Cubre la proteína que falta para llegar al objetivo del día.'});
+      tot={k:tot.k+m.k,p:tot.p+m.p,c:tot.c+m.c,f:tot.f+m.f};
+    }
+    const gapK=T.kcal-tot.k;
+    if(gapK>150){
+      const s=Utils.clamp(gapK/204,.5,2.5),gp=Math.round(60*s/5)*5,gm=Math.max(5,Math.round(15*s/5)*5),m=this.macros([{f:'panB',g:gp},{f:'miel',g:gm}]);
+      slots.push({label:'Complemento de energía',when:'Entre comidas',name:'Tostada con miel',items:[{f:'panB',g:gp,name:FOODS.panB.n,q:gp+' g'},{f:'miel',g:gm,name:FOODS.miel.n,q:gm+' g'}],k:m.k,p:m.p,c:m.c,f:m.f,tip:'Completa las calorías del día si las comidas te quedan cortas.'});
+      tot={k:tot.k+m.k,p:tot.p+m.p,c:tot.c+m.c,f:tot.f+m.f};
+    }
+    return {T,slots,tot};
+  },
+
+  keys(T,date){
+    const c=T.ctx,K=T.K,kg=T.kg,out=[],run=c.acts.find(a=>a.k==='run'),cg=T.C/kg;
+    const gx=g=>this.f1(g/kg);
+    switch(c.kind){
+      case 'race':out.push(`Día de carrera (21,1 km a ${Run.hms(Run.d().goalSec)}): hoy cuenta sobre todo el desayuno de 3 h antes y los geles durante la carrera.`);break;
+      case 'load1':out.push(`Víspera de la carrera: carbohidrato alto (${gx(T.C)} g/kg). Reduce fibra y grasa y no pruebes comidas nuevas. Comerás más de lo que gastas; es intencionado, es carga de glucógeno.`);break;
+      case 'load2':out.push(`A dos días de la carrera: empieza a subir el carbohidrato (${gx(T.C)} g/kg) y a bajar la fibra.`);break;
+      case 'long':out.push(`Tirada larga de ${run.km} km (~${run.min} min): es el día que más carbohidrato pide (${gx(T.C)} g/kg). Comer bien hoy y mañana evita que la semana siguiente arrastre fatiga.`);break;
+      case 'quality':out.push(`Sesión de calidad (${run.name.toLowerCase()}, ${run.km} km): carbohidrato medio-alto (${gx(T.C)} g/kg) para rendir en los ritmos rápidos.`);break;
+      case 'legs':out.push(`Día de piernas: la sesión que más glucógeno gasta. Carbohidrato a ${gx(T.C)} g/kg y proteína a ${K.prot} g/kg para reparar y construir músculo.`);break;
+      case 'gym':out.push(`Día de gimnasio: proteína a ${K.prot} g/kg repartida en 3-4 tomas y carbohidrato moderado (${gx(T.C)} g/kg).`);break;
+      case 'easy':out.push(`Rodaje suave de ${run.km} km: gasto moderado, carbohidrato a ${gx(T.C)} g/kg.`);break;
+      case 'padel':out.push(`Día de pádel: actividad intermitente de ~${c.acts[0].min} min. Carbohidrato a ${gx(T.C)} g/kg y buena hidratación.`);break;
+      default:out.push(`Día de descanso: menos carbohidrato (${gx(T.C)} g/kg), la misma proteína para recuperar y más verdura y fibra.`);
+    }
+    if(T.tomorrowLong&&c.kind!=='race')out.push('Mañana toca tirada larga: la cena lleva más carbohidrato que de costumbre.');
+    if(c.kind!=='race'&&c.kind!=='load1'&&c.kind!=='load2')out.push(`Objetivo del día: ${T.surplus>=0?'+':''}${this.f(T.surplus)} kcal sobre tu gasto estimado (${this.f(T.ee)} kcal). Es un superávit pequeño para ganar masa sin acumular grasa.`);
+    if(c.acts.some(a=>a.k==='gym')&&c.acts.some(a=>a.k==='run'))out.push('Hoy tienes gimnasio y carrera: separa las dos sesiones todo lo que puedas y reparte los carbohidratos entre ambas.');
+    return out;
+  },
+
+  weightAdvice(){
+    const from=Utils.addDays(Utils.todayISO(),-28),ser=Stats.weightSeries(State.data,80).filter(e=>e[0]>=from);
+    if(ser.length<2)return null;
+    const a=ser[0],b=ser[ser.length-1],days=(new Date(b[0]+'T00:00:00')-new Date(a[0]+'T00:00:00'))/864e5;
+    if(days<10)return null;
+    return {slope:(b[1]-a[1])/days*7,days:Math.round(days)};
+  },
+
+  /* ---------- Vistas ---------- */
+  strip(date){
+    const ws=Utils.isoWeekStart(date),today=Utils.todayISO();
+    return `<div class="nstrip">${CONFIG.DAYS_SHORT.map((d,i)=>{
+      const dd=Utils.addDays(ws,i),c=this.ctx(dd);
+      return `<button class="nday ${dd===date?'on':''} ${dd===today?'today':''}" data-n="day" data-date="${dd}"><b>${d}</b><span>${dd.slice(8)}</span><i>${NK[c.kind].s}</i></button>`;
+    }).join('')}</div>`;
+  },
+  tabs(){
+    return `<div class="filter-bar" style="margin-bottom:14px;">${[['dia','Día'],['semana','Semana'],['guia','Guía']].map(([k,l])=>`<button class="chip ${this.tab===k?'active':''}" data-n="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  },
+  tile(label,val,unit,sub){return `<div class="ntile"><span class="eyebrow">${label}</span><div class="v">${val}<span class="u"> ${unit}</span></div><div class="s">${sub}</div></div>`;},
+  bar(label,plan,target,unit){
+    const r=target?plan/target:0,col=r>=.92&&r<=1.08?'var(--lime)':'var(--apricot)';
+    return `<div style="margin-bottom:12px;"><div class="row-between" style="font-size:12.5px;margin-bottom:5px;"><span style="color:var(--text-dim)">${label}</span><span style="font-family:var(--font-mono)">${this.f(plan)}<span style="color:var(--text-faint)"> / ${this.f(target)} ${unit}</span></span></div><div class="bar-track"><div class="bar-fill" style="width:${Utils.clamp(r*100,0,100)}%;background:${col};"></div></div></div>`;
+  },
+  mealHTML(s){
+    return `<div class="nmeal"><div class="nh"><div><span class="nl">${s.label}${s.when?' · '+s.when:''}</span><div class="nn">${Utils.escapeHtml(s.name)}</div></div><span class="tag tag-apricot">${this.f(s.k)} kcal</span></div>
+      <ul>${s.items.map(i=>`<li><span>${Utils.escapeHtml(i.name)}</span><span>${i.q}</span></li>`).join('')}</ul>
+      <div class="nm"><span class="tag tag-lime">P ${this.f(s.p)} g</span><span class="tag tag-apricot">C ${this.f(s.c)} g</span><span class="tag tag-teal">G ${this.f(s.f)} g</span></div>
+      ${s.tip?`<div class="nt">${s.tip}</div>`:''}</div>`;
+  },
+  dayView(){
+    const date=this.date||Utils.todayISO(),P=this.plan(date),T=P.T,c=T.ctx,kg=T.kg;
+    const names=c.acts.map(a=>a.name).join(' + ')||'Sin entrenamiento';
+    const nav=`<div class="row-between" style="margin-bottom:12px;gap:8px;"><button class="btn btn-sm" data-n="shift" data-d="-1">‹</button><div style="text-align:center;"><div style="font-weight:700;font-size:14px;text-transform:capitalize;">${Utils.formatDateHuman(date)}</div><div class="eyebrow">${NK[c.kind].l} · ${Utils.escapeHtml(names)}</div></div><button class="btn btn-sm" data-n="shift" data-d="1">›</button></div>`;
+    const tiles=`<div class="ntiles">${this.tile('Calorías',this.f(T.kcal),'kcal',(T.surplus>=0?'+':'')+this.f(T.surplus)+' sobre tu gasto')}${this.tile('Proteína',this.f(T.P),'g',this.f1(T.P/kg)+' g/kg')}${this.tile('Carbohidratos',this.f(T.C),'g',this.f1(T.C/kg)+' g/kg')}${this.tile('Grasas',this.f(T.F),'g',this.f1(T.F/kg)+' g/kg')}</div>`;
+    const keys=this.keys(T,date).map(k=>`<div class="coach-msg"><div class="avatar">${Icon.sparkle}</div><div class="txt">${k}</div></div>`).join('');
+    const run=c.acts.find(a=>a.k==='run');
+    const hyd=`<li>Agua a lo largo del día: <b>${this.f1(T.water)} L</b> (incluye el entrenamiento). La orina clara-amarilla es la señal más simple.</li>`
+      +(run&&run.min>75||c.kind==='race'?`<li>En esfuerzos de más de 75 min añade electrolitos (unos 300-600 mg de sodio por litro) y pesa-bebe en consecuencia.</li>`:'')
+      +(run&&run.min<=75?`<li>Para ${run.min} min de carrera no hace falta comer durante la sesión; basta con agua.</li>`:'');
+    return `${this.strip(date)}${nav}
+      <div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">Objetivo del día</span><h3>Calorías y macros</h3></div></div>${tiles}</div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">Por qué</span><h3>Claves de hoy</h3></div></div><div style="display:flex;flex-direction:column;gap:10px;">${keys}</div></div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">Menú sugerido</span><h3>Comidas del día</h3></div></div>${P.slots.map(s=>this.mealHTML(s)).join('')}
+        <p style="font-size:11.5px;color:var(--text-faint);line-height:1.5;">Las cantidades están ajustadas a tus objetivos de hoy. Puedes cambiar un alimento por otro equivalente (arroz por pasta o patata, pollo por pavo, pescado blanco por salmón…) manteniendo las proporciones.</p></div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">Plan vs objetivo</span><h3>Resumen</h3></div></div>
+        ${this.bar('Calorías',P.tot.k,T.kcal,'kcal')}${this.bar('Proteína',P.tot.p,T.P,'g')}${this.bar('Carbohidratos',P.tot.c,T.C,'g')}${this.bar('Grasas',P.tot.f,T.F,'g')}</div>
+      <div class="card"><div class="card-title"><div><span class="eyebrow">Hidratación</span><h3>Agua y electrolitos</h3></div></div><ul style="padding-left:18px;font-size:12.5px;color:var(--text-dim);line-height:1.6;">${hyd}</ul></div>`;
+  },
+  weekView(){
+    const date=this.date||Utils.todayISO(),ws=Utils.isoWeekStart(date),rows=[];let sk=0,ss=0,sp=0;
+    for(let i=0;i<7;i++){const d=Utils.addDays(ws,i),T=this.target(d);sk+=T.kcal;ss+=T.surplus;sp+=T.P;
+      rows.push(`<tr data-n="open" data-date="${d}" style="cursor:pointer;"><td>${CONFIG.DAYS_SHORT[i]}</td><td>${NK[T.ctx.kind].s}</td><td>${this.f(T.kcal)}</td><td>${this.f(T.P)}</td><td>${this.f(T.C)} <span style="color:var(--text-faint)">(${this.f1(T.C/T.kg)})</span></td><td>${this.f(T.F)}</td></tr>`);}
+    const adj=this.s().adj,wa=this.weightAdvice();
+    let adv='Registra tu peso 2-3 veces por semana (Estadísticas) y en un par de semanas te diré si hay que ajustar las calorías.';
+    if(wa){
+      const sl=this.f1(Math.abs(wa.slope));
+      if(wa.slope>.3)adv=`Tu peso sube ${sl} kg/semana (últimos ${wa.days} días), por encima de lo previsto para ganar músculo con poca grasa (0,1-0,25 kg/semana). Prueba a bajar 100 kcal al día.`;
+      else if(wa.slope<.05)adv=`Tu peso ${wa.slope<-.05?'baja '+sl+' kg/semana':'está estable'} (últimos ${wa.days} días). Con el volumen de running creciente es normal, pero si quieres ganar masa, sube 100 kcal al día.`;
+      else adv=`Tu peso sube ${sl} kg/semana (últimos ${wa.days} días), dentro del ritmo previsto. Mantén las calorías.`;
+    }
+    return `${this.strip(date)}
+      <div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">Semana del ${Utils.formatDateShort(ws)}</span><h3>Objetivos por día</h3></div></div>
+        <div style="overflow-x:auto;"><table class="simple-table"><thead><tr><th>Día</th><th>Tipo</th><th>kcal</th><th>P g</th><th>C g (g/kg)</th><th>G g</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+        <p style="font-size:11.5px;color:var(--text-faint);margin-top:10px;line-height:1.5;">Media semanal: ${this.f(sk/7)} kcal/día (${ss/7>=0?'+':''}${this.f(ss/7)} kcal sobre tu gasto) y ${this.f(sp/7)} g de proteína. Toca un día para ver su menú.</p></div>
+      <div class="card"><div class="card-title"><div><span class="eyebrow">Ajuste</span><h3>Calorías según tu peso</h3></div></div>
+        <p style="font-size:12.5px;color:var(--text-dim);line-height:1.55;margin-bottom:12px;">${adv}</p>
+        <div class="row-between"><span style="font-size:13px;">Ajuste actual: <b>${adj>0?'+':''}${adj} kcal/día</b></span><div style="display:flex;gap:8px;"><button class="btn btn-sm" data-n="adj" data-v="-100">−100</button><button class="btn btn-sm" data-n="adj" data-v="100">+100</button></div></div></div>`;
+  },
+  guideView(){
+    const r=Run.d(),kg=State.data.profile.weightKg;
+    const tab=Object.entries(NK).map(([k,v])=>`<tr><td>${v.l}</td><td>${v.cfix?this.f1(v.cfix):'≥ '+this.f1(v.cmin)}</td><td>${v.prot}</td><td>${v.fat}</td></tr>`).join('');
+    return `<div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">Cómo se calcula</span><h3>Tu plan de nutrición</h3></div></div>
+      <ul style="padding-left:18px;font-size:12.5px;color:var(--text-dim);line-height:1.65;">
+        <li><b>Gasto del día:</b> metabolismo basal (Mifflin-St Jeor con tu peso, altura y edad) × actividad diaria según tus pasos, más lo que gastas en cada sesión (gimnasio, running o pádel).</li>
+        <li><b>Calorías:</b> gasto + un superávit pequeño (0-10%) que sube en los días de piernas y tirada larga. Así ganas masa sin acumular grasa.</li>
+        <li><b>Proteína:</b> 1,8-2 g/kg, en 3-4 tomas de 25-40 g.</li>
+        <li><b>Grasas:</b> en torno a 1 g/kg, algo menos en días de mucho carbohidrato.</li>
+        <li><b>Carbohidratos:</b> lo que queda, con un mínimo según el tipo de día.</li>
+      </ul></div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">Por tipo de día</span><h3>Mínimos y reparto</h3></div></div>
+        <div style="overflow-x:auto;"><table class="simple-table"><thead><tr><th>Día</th><th>Carbo g/kg</th><th>Prot g/kg</th><th>Grasa g/kg</th></tr></thead><tbody>${tab}</tbody></table></div></div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title"><div><span class="eyebrow">${Utils.formatDateHuman(r.raceDate)}</span><h3>Semana de la carrera</h3></div></div>
+        <ul style="padding-left:18px;font-size:12.5px;color:var(--text-dim);line-height:1.65;">
+          <li><b>Dos días antes:</b> carbohidrato a ~6 g/kg (${this.f(6*kg)} g) y menos fibra.</li>
+          <li><b>Víspera:</b> ~7,5 g/kg (${this.f(7.5*kg)} g) repartidos en 4-5 comidas pequeñas. Pasta, arroz, pan blanco, patata. Sin comidas nuevas ni alcohol.</li>
+          <li><b>Desayuno de carrera:</b> 3 h antes, ~2,5 g/kg de carbohidrato (${this.f(2.5*kg)} g), poca fibra y grasa.</li>
+          <li><b>Durante:</b> 3 geles (km 5-6, 11 y 16) con agua. Ensaya exactamente esto en las tiradas largas.</li>
+          <li><b>Después:</b> carbohidrato y proteína en la primera hora.</li>
+        </ul></div>
+      <div class="card"><div class="card-title"><div><span class="eyebrow">Opcional</span><h3>Suplementos</h3></div></div>
+        <ul style="padding-left:18px;font-size:12.5px;color:var(--text-dim);line-height:1.65;">
+          <li><b>Creatina monohidrato</b> (3-5 g/día): es el suplemento con más evidencia para ganar fuerza y masa muscular. Puede subir 1-2 kg de peso por retención de agua.</li>
+          <li><b>Cafeína</b> (3 mg/kg, unos ${this.f(3*kg)} mg, 45-60 min antes): puede mejorar el rendimiento en carrera. Pruébala antes en un entreno y evítala por la tarde si te afecta al sueño.</li>
+          <li><b>Proteína en polvo:</b> solo si no llegas a la proteína con comida.</li>
+        </ul>
+        <p style="font-size:11.5px;color:var(--text-faint);margin-top:10px;line-height:1.5;">Son recomendaciones generales de nutrición deportiva. Si tienes alguna condición médica, alergia o intolerancia, consúltalo con un dietista o tu médico.</p></div>`;
+  },
+  render(){
+    const body=this.tab==='semana'?this.weekView():this.tab==='guia'?this.guideView():this.dayView();
+    return this.tabs()+body;
+  },
+  banner(){
+    try{
+      const T=this.target(Utils.todayISO());
+      return `<div class="card" style="margin-bottom:16px;"><div class="row-between" style="gap:10px;flex-wrap:wrap;"><div><span class="eyebrow">Nutrición de hoy · ${NK[T.ctx.kind].l}</span><div style="font-family:var(--font-display);font-size:20px;margin-top:4px;">${this.f(T.kcal)} kcal</div><div style="font-size:12px;color:var(--text-faint);margin-top:2px;">P ${this.f(T.P)} g · C ${this.f(T.C)} g · G ${this.f(T.F)} g</div></div><button class="btn" data-n="go">${Icon.utensils} Ver menú</button></div></div>`;
+    }catch(e){return '';}
+  }
+};
+Views.nutri=function(){return Nutri.render();};
+Router.titles.nutri='Nutrición';
+(function(){
+  const r=Router.render;
+  Router.render=function(){if(this.current==='nutri'){document.getElementById('view-nutri').innerHTML=Views.nutri();this.updateGlobals();}else r.call(this);};
+  const dash=Views.dashboard;Views.dashboard=function(s){return Nutri.banner()+dash(s);};
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-n]');if(!t)return;const a=t.dataset.n;
+    if(a==='tab'){Nutri.tab=t.dataset.v;Router.render();}
+    else if(a==='day'){Nutri.date=t.dataset.date;Router.render();}
+    else if(a==='open'){Nutri.date=t.dataset.date;Nutri.tab='dia';Router.render();}
+    else if(a==='shift'){Nutri.date=Utils.addDays(Nutri.date||Utils.todayISO(),parseInt(t.dataset.d));Router.render();}
+    else if(a==='adj'){const s=Nutri.s();s.adj=Utils.clamp(s.adj+parseInt(t.dataset.v),-400,400);State.save();Router.render();}
+    else if(a==='go'){Nutri.date=null;Nutri.tab='dia';Router.go('nutri');}
   });
 })();
 
